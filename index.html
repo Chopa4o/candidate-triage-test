@@ -8,28 +8,31 @@
     body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
     textarea { box-sizing: border-box; display: block; width: 100%; margin: .5rem 0; padding: .5rem; font: inherit; }
     button { padding: .4rem .8rem; font: inherit; }
-    pre { white-space: pre-wrap; }
+    pre { white-space: pre-wrap; margin: 0; }
+    #result { margin-top: 1rem; padding: .75rem 1rem; border-radius: .4rem; }
+    #result:empty { display: none; }
+    .ready { background: #eef7ee; }
+    .manual { background: #fff4e0; }
+    .error { background: #fdecec; }
   </style>
 </head>
 <body>
   <h1>Входящие заявки</h1>
-  <form>
+  <form novalidate>
     <label for="message">Текст заявки</label>
     <textarea id="message" rows="4"></textarea>
     <button type="submit">Разобрать заявку</button>
   </form>
-  <pre id="result" aria-live="polite"></pre>
+  <div id="result" aria-live="polite"></div>
   <script type="module">
+    import { initTriage } from "/client.mjs";
+
     const form = document.querySelector("form");
-    const result = document.querySelector("#result");
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const reply = await fetch("/api/triage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: document.querySelector("#message").value }),
-      });
-      result.textContent = JSON.stringify(await reply.json(), null, 2);
+    initTriage({
+      form,
+      message: document.querySelector("#message"),
+      button: form.querySelector("button"),
+      result: document.querySelector("#result"),
     });
   </script>
 </body>
