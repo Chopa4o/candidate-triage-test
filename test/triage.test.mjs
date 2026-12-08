@@ -85,3 +85,15 @@ test("модель, которая игнорирует AbortSignal, тоже о
     await new Promise((resolve) => hanging.close(resolve));
   }
 });
+
+test("страница и модуль с её логикой отдаются сервером", async () => {
+  const page = await fetch(`${baseUrl}/`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-type"), /^text\/html/);
+  assert.match(await page.text(), /import \{ initTriage \} from "\/client\.mjs"/);
+
+  const script = await fetch(`${baseUrl}/client.mjs`);
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get("content-type"), /^text\/javascript/);
+  assert.match(await script.text(), /export function initTriage/);
+});

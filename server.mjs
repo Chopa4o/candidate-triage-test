@@ -4,7 +4,11 @@ import { pathToFileURL } from "node:url";
 import { classify as mockClassify } from "./mock-ai.mjs";
 import { INVALID_INPUT, InputError, MODEL_TIMEOUT_MS, parseInput, triage } from "./triage.mjs";
 
-const html = await readFile(new URL("./index.html", import.meta.url));
+// Статика: страница и модуль с её логикой.
+const STATIC = new Map([
+  ["/", { type: "text/html; charset=utf-8", body: await readFile(new URL("./index.html", import.meta.url)) }],
+  ["/client.mjs", { type: "text/javascript; charset=utf-8", body: await readFile(new URL("./client.mjs", import.meta.url)) }],
+]);
 const MAX_BODY_BYTES = 64 * 1024;
 
 function json(response, status, body) {
@@ -39,12 +43,14 @@ export function createApp({ classify = mockClassify, timeoutMs = MODEL_TIMEOUT_M
   }
 
   return createServer(async (request, response) => {
-    if (request.method === "GET" && request.url === "/") {
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      response.end(html);
+    const { pathname } = new URL(request.url, "http://localhost");
+    const file = request.method === "GET" ? STATIC.get(pathname) : undefined;
+    if (file) {
+      response.writeHead(200, { "Content-Type": file.type });
+      response.end(file.body);
       return;
     }
-    if (request.method !== "POST" || request.url !== "/api/triage") {
+    if (request.method !== "POST" || pathname !== "/api/triage") {
       return json(response, 404, { status: "not_found" });
     }
     try {

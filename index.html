@@ -25,64 +25,14 @@
   </form>
   <div id="result" aria-live="polite"></div>
   <script type="module">
+    import { initTriage } from "/client.mjs";
+
     const form = document.querySelector("form");
-    const message = document.querySelector("#message");
-    const button = form.querySelector("button");
-    const result = document.querySelector("#result");
-    const TOPIC_LABELS = { delivery: "Доставка", pricing: "Цена и стоимость", other: "Другое" };
-    let lastRequestId = 0;
-
-    function show(kind, title, draft) {
-      result.className = kind;
-      result.replaceChildren();
-      const heading = document.createElement("p");
-      heading.textContent = title;
-      result.append(heading);
-      if (draft) {
-        const pre = document.createElement("pre");
-        pre.id = "draft";
-        pre.textContent = draft;
-        result.append(pre);
-      }
-    }
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const requestId = ++lastRequestId;
-      // Старый черновик убираем сразу, чтобы его нельзя было принять за ответ на новую заявку.
-      result.className = "";
-      result.replaceChildren();
-
-      const text = message.value;
-      if (text.trim() === "") {
-        show("error", "Введите текст заявки.");
-        return;
-      }
-
-      button.disabled = true;
-      result.textContent = "Разбираем заявку…";
-      let data = null;
-      try {
-        const reply = await fetch("/api/triage", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text }),
-        });
-        data = await reply.json();
-      } catch {
-        data = null;
-      }
-      // Ответ на устаревший запрос не должен перезаписать свежий.
-      if (requestId !== lastRequestId) return;
-      button.disabled = false;
-
-      if (data?.status === "ready" && typeof data.draft === "string" && data.draft.trim()) {
-        show("ready", `Тема: ${TOPIC_LABELS[data.topic] ?? data.topic}`, data.draft);
-      } else if (data?.status === "invalid_input") {
-        show("error", "Введите текст заявки.");
-      } else {
-        show("manual", "AI не смог разобрать заявку. Нужен ручной разбор: определите тему и напишите ответ клиенту сами.");
-      }
+    initTriage({
+      form,
+      message: document.querySelector("#message"),
+      button: form.querySelector("button"),
+      result: document.querySelector("#result"),
     });
   </script>
 </body>

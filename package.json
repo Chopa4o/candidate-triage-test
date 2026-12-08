@@ -5,6 +5,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/triage.test.mjs"
+    "test": "node --test test/triage.test.mjs test/client.test.mjs"
   }
 }
